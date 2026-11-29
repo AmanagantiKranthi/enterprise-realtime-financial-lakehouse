@@ -2,7 +2,7 @@
 
 This folder documents the **implemented batch-oriented AWS lakehouse MVP** and the simplified portfolio valuation / reconciliation logic.
 
-> **Scope boundary:** The diagrams describe the current project run. AWS DMS CDC, streaming ingestion, Apache Iceberg, Step Functions, EventBridge, Redshift, Lake Formation, Terraform, and CI/CD are roadmap items unless explicitly marked as implemented in the root README.
+> **Scope boundary:** The diagrams describe the current project run. This is a **hybrid implementation**: data generation and the separate Spark examples run locally; the implemented Bronze-to-Silver and analytics data path uses AWS S3, Glue, the Glue Data Catalog, and Athena; Power BI Desktop consumes Athena CSV exports locally. The local Spark examples under `src/transformations/` are not AWS Glue jobs. AWS DMS CDC, streaming ingestion, Apache Iceberg, Step Functions, EventBridge, Redshift, Lake Formation, Terraform, and CI/CD are roadmap items unless explicitly marked as implemented in the root README.
 
 ## Architecture assets
 
@@ -14,7 +14,7 @@ This folder documents the **implemented batch-oriented AWS lakehouse MVP** and t
 
 ## AWS batch lakehouse architecture preview
 
-The following diagram shows the currently implemented batch flow. It does not depict DMS CDC, streaming ingestion, or event-driven orchestration.
+The following diagram shows the currently implemented batch flow from locally generated synthetic source files through AWS services to local Power BI reporting. It does not depict DMS CDC, streaming ingestion, or event-driven orchestration.
 
 ```mermaid
 flowchart TD
