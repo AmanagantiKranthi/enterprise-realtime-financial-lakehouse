@@ -1,0 +1,129 @@
+import random
+import unittest
+from collections import Counter
+from datetime import date, timedelta
+from decimal import Decimal
+
+from scripts import generate_data as transaction_gen
+from scripts import generate_folio_data as folio_gen
+from scripts import generate_nav_data as nav_gen
+
+
+class TransactionGeneratorTests(unittest.TestCase):
+    def test_transaction_distribution_has_expected_counts(self):
+        combinations = transaction_gen.generate_combinations()
+        actual = Counter(
+            (row["transaction_type"], row["status"])
+            for row in combinations
+        )
+        self.assertEqual(len(combinations), transaction_gen.TOTAL_RECORDS)
+        self.assertEqual(actual, transaction_gen.TRANSACTION_DISTRIBUTION)
+
+    def test_generated_amount_is_positive_with_two_decimal_places(self):
+        rng_state = random.getstate()
+        try:
+            amount = Decimal(transaction_gen.generate_amount())
+        finally:
+            random.setstate(rng_state)
+
+        self.assertGreater(amount, Decimal("0"))
+        self.assertEqual(amount.as_tuple().exponent, -2)
+
+    def test_transaction_validation_rejects_invalid_folio_relationship(self):
+        investors = {
+            "INV00001": {
+                "investor_name": "Synthetic Investor",
+                "city": "Hyderabad",
+                "state": "Telangana",
+            }
+        }
+        folios = [{
+            "folio_id": "FOLIO000001",
+            "investor_id": "INV00001",
+            "amc_id": "BHARAT_GROWTH_AMC",
+            "scheme_id": "SCH001",
+            "scheme_name": "Equity Growth Fund",
+            "folio_open_date": date.today() - timedelta(days=30),
+        }]
+        row = transaction_gen.generate_transaction(
+            1,
+            {"transaction_type": "PURCHASE", "status": "SUCCESS"},
+            folios,
+            investors,
+        )
+        row["folio_id"] = "FOLIO999999"
+
+        with self.assertRaisesRegex(ValueError, "Invalid Folio-Investor-AMC-Scheme"):
+            transaction_gen.validate_transactions([row], investors, folios)
+
+
+class FolioGeneratorTests(unittest.TestCase):
+    def test_folio_generator_counts_and_relationship_dimensions(self):
+        records = folio_gen.generate_folio_records(random.Random(folio_gen.RANDOM_SEED))
+        metrics = folio_gen.validate_folio_records(records)
+
+        self.assertEqual(metrics["total_folios"], 12000)
+        self.assertEqual(metrics["unique_folios"], 12000)
+        self.assertEqual(metrics["unique_investors"], 10000)
+        self.assertEqual(metrics["amc_scheme_combinations"], 20)
+
+    def test_folio_generator_is_reproducible(self):
+        first = folio_gen.generate_folio_records(random.Random(folio_gen.RANDOM_SEED))
+        second = folio_gen.generate_folio_records(random.Random(folio_gen.RANDOM_SEED))
+        self.assertEqual(first, second)
+
+    def test_folio_validation_rejects_duplicate_folio_id(self):
+        records = folio_gen.generate_folio_records(random.Random(folio_gen.RANDOM_SEED))
+        records[1]["folio_id"] = records[0]["folio_id"]
+        with self.assertRaisesRegex(ValueError, "Folio IDs must be unique"):
+            folio_gen.validate_folio_records(records)
+
+
+class NavGeneratorTests(unittest.TestCase):
+    def test_business_dates_are_weekdays_and_match_expected_count(self):
+        dates = nav_gen.generate_business_dates()
+
+        self.assertEqual(len(dates), 261)
+        self.assertEqual(dates[0], nav_gen.START_DATE)
+        self.assertEqual(dates[-1], nav_gen.END_DATE)
+        self.assertTrue(all(day.weekday() < 5 for day in dates))
+
+    def test_nav_generation_creates_positive_unique_rows(self):
+        schemes = [{
+            "amc_id": "BHARAT_GROWTH_AMC",
+            "scheme_id": "SCH001",
+            "scheme_name": "Equity Growth Fund",
+        }]
+        dates = [date(2026, 1, 5), date(2026, 1, 6)]
+        records = nav_gen.generate_nav_history(schemes, dates)
+
+        nav_gen.validate_nav_data(records, schemes)
+
+        self.assertEqual(len(records), 2)
+        self.assertEqual(len({row["nav_id"] for row in records}), 2)
+        self.assertTrue(all(Decimal(row["nav_value"]) > 0 for row in records))
+        self.assertTrue(all(row["currency"] == "INR" for row in records))
+
+    def test_nav_validation_rejects_non_positive_value(self):
+        schemes = [{
+            "amc_id": "BHARAT_GROWTH_AMC",
+            "scheme_id": "SCH001",
+            "scheme_name": "Equity Growth Fund",
+        }]
+        records = [{
+            "nav_id": "NAV00000001",
+            "amc_id": "BHARAT_GROWTH_AMC",
+            "scheme_id": "SCH001",
+            "scheme_name": "Equity Growth Fund",
+            "nav_date": "2026-01-05",
+            "nav_value": "0.0000",
+            "currency": "INR",
+            "created_at": "2026-01-05T20:00:00",
+        }]
+
+        with self.assertRaisesRegex(ValueError, "Invalid NAV value"):
+            nav_gen.validate_nav_data(records, schemes)
+
+
+if __name__ == "__main__":
+    unittest.main()
