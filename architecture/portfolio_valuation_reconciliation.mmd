@@ -1,0 +1,39 @@
+flowchart TD
+    A["Silver financial_transactions"] --> C["Filter SUCCESS transactions"]
+    B["Silver silver_nav_history"] --> D["Find latest NAV on or before transaction date"]
+    C --> E["Keep PURCHASE and REDEMPTION"]
+    D --> E
+    E --> F["Calculate units = amount_inr / as_of_nav"]
+    F --> G["PURCHASE: add units"]
+    F --> H["REDEMPTION: subtract units"]
+    G --> I["Aggregate by investor, folio, AMC, scheme"]
+    H --> I
+
+    I --> J{"Net units"}
+    J -->|"Positive"| K["Gold valid holdings"]
+    J -->|"Negative"| L["Gold reconciliation exceptions"]
+    J -->|"Zero"| M["No position in current output"]
+
+    K --> N["Join latest available NAV for valuation"]
+    N --> O["Portfolio valuation = net units × latest NAV"]
+    O --> P["Investor-wise summary"]
+    O --> Q["AMC-wise AUM summary"]
+    O --> R["Scheme-wise AUM summary"]
+    P --> S["Portfolio dashboard KPIs"]
+    Q --> S
+    R --> S
+    L --> T["REDEMPTION_ONLY / OVER_REDEMPTION"]
+    T --> U["Exception dashboard"]
+
+    V["FAILED / PENDING"] -. "Excluded" .-> E
+    W["SWITCH"] -. "Excluded: source / destination scheme not modeled" .-> E
+    X["Opening units not supplied"] -. "Assumption: no opening balance" .-> J
+
+    classDef source fill:#e8f1ff,stroke:#3973ac,color:#142b45
+    classDef calc fill:#f1ecff,stroke:#7654a6,color:#24163d
+    classDef good fill:#e8f6ed,stroke:#3b8c58,color:#173b25
+    classDef exception fill:#fbe9ec,stroke:#b65063,color:#4b1e28
+    class A,B source
+    class C,D,E,F,G,H,I,J calc
+    class K,N,O,P,Q,R,S good
+    class L,M,T,U exception
