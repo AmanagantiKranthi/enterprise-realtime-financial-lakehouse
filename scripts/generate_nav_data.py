@@ -5,6 +5,11 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
+try:
+    from .project_config import DATA_AS_OF_DATE, DATA_START_DATE
+except ImportError:  # Support direct execution: python scripts/generate_nav_data.py
+    from project_config import DATA_AS_OF_DATE, DATA_START_DATE
+
 
 # --------------------------------------------------
 # 1. Configuration
@@ -18,8 +23,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FOLIO_FILE = PROJECT_ROOT / "data" / "source" / "folio_master.csv"
 OUTPUT_FILE = PROJECT_ROOT / "data" / "source" / "nav_history.csv"
 
-START_DATE = date(2025, 11, 28)
-END_DATE = date(2026, 11, 27)
+START_DATE = DATA_START_DATE
+END_DATE = DATA_AS_OF_DATE
 
 CURRENCY = "INR"
 

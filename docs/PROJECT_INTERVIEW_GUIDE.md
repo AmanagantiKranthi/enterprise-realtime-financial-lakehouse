@@ -18,7 +18,7 @@ The current solution is batch-oriented. CDC, streaming, orchestration, and infra
 
 Explain the flow in this order:
 
-1. **Synthetic source generation:** `generate_investor_data.py` creates the 10,000-row investor master; `generate_folio_data.py` creates folios; `generate_data.py` uses both masters to generate transactions; and `generate_nav_data.py` builds NAV history from the AMC–scheme pairs in the folio master. The generator order matters because the transaction and NAV generators consume the earlier master files.
+1. **Synthetic source generation:** `generate_investor_data.py` creates the 10,000-row investor master; `generate_folio_data.py` creates folios; `generate_data.py` uses both masters to generate transactions; and `generate_nav_data.py` builds NAV history from the AMC–scheme pairs in the folio master. The generator order matters because the transaction and NAV generators consume the earlier master files. Both transaction and NAV generators use the shared snapshot boundaries in `scripts/project_config.py` (2025-11-28 through 2026-11-27), preventing transaction dates from extending beyond the generated NAV history.
 2. **Amazon S3 Bronze:** Source-shaped CSV files are uploaded to Bronze prefixes. Transaction ingestion uses a date partition.
 3. **AWS Glue ETL:** PySpark batch jobs read Bronze data, apply cleaning and type conversions, remove duplicates where configured, validate required fields, and write Silver Parquet.
 4. **Glue Crawlers and Data Catalog:** Crawlers discover the S3 dataset schemas and create/update catalog tables in the `financial_lakehouse_db` database.
