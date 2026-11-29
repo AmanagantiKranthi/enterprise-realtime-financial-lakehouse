@@ -1,29 +1,29 @@
 flowchart TD
     subgraph LOCAL["Local development and synthetic sources"]
-        A1["generate_data.py\n10,000 transactions"]
-        A2["generate_folio_data.py\n12,000 folios"]
-        A3["generate_nav_data.py\n5,220 NAV rows"]
-        A4["Investor onboarding CSV\n10,000 synthetic investors"]
+        A1["generate_data.py<br/>10,000 transactions"]
+        A2["generate_folio_data.py<br/>12,000 folios"]
+        A3["generate_nav_data.py<br/>5,220 NAV rows"]
+        A4["Investor onboarding CSV<br/>10,000 synthetic investors"]
     end
 
     subgraph S3["Amazon S3 data lake"]
-        B["BRONZE\nCSV source data"]
-        C["SILVER\nCurated Parquet"]
-        D["GOLD\nAthena CTAS Parquet"]
-        Q["QUARANTINE PREFIX\nGlue data-quality reports"]
-        R["Athena query results\nCSV exports"]
+        B["BRONZE<br/>CSV source data"]
+        C["SILVER<br/>Curated Parquet"]
+        D["GOLD<br/>Athena CTAS Parquet"]
+        Q["QUARANTINE PREFIX<br/>Glue data-quality reports"]
+        R["Athena query results<br/>CSV exports"]
     end
 
     subgraph GLUE["AWS Glue"]
-        E1["Glue ETL jobs\nPySpark batch transformations"]
+        E1["Glue ETL jobs<br/>PySpark batch transformations"]
         E2["Glue Crawlers"]
-        E3["Glue Data Quality jobs\n13 configured checks per dataset"]
-        E4[("Glue Data Catalog\nfinancial_lakehouse_db")]
+        E3["Glue Data Quality jobs<br/>13 configured checks per dataset"]
+        E4[("Glue Data Catalog<br/>financial_lakehouse_db")]
     end
 
     subgraph ANALYTICS["Analytics and reporting"]
-        F["Amazon Athena\nSQL validation and CTAS"]
-        G["Power BI Desktop\nImported CSV datasets"]
+        F["Amazon Athena<br/>SQL validation and CTAS"]
+        G["Power BI Desktop<br/>Imported CSV datasets"]
     end
 
     A1 --> B
