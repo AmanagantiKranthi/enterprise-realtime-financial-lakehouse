@@ -2,7 +2,12 @@
 import csv
 import random
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+
+try:
+    from .project_config import DATA_AS_OF_DATE, DATA_START_DATE
+except ImportError:  # Support direct execution: python scripts/generate_data.py
+    from project_config import DATA_AS_OF_DATE, DATA_START_DATE
 from decimal import Decimal
 
 # --------------------------------------------------
@@ -201,18 +206,21 @@ def generate_transaction(
 
     investor = investors[folio["investor_id"]]
 
-    # Transaction date must not precede Folio opening date.
+    # Keep transaction dates within both the folio lifetime and the
+    # NAV history coverage window configured in project_config.py.
     earliest_date = max(
         folio["folio_open_date"],
-        datetime.now().date() - timedelta(days=365)
+        DATA_START_DATE
     )
+    latest_date = DATA_AS_OF_DATE
 
-    latest_date = datetime.now().date()
+    if earliest_date > latest_date:
+        raise ValueError(
+            f"Folio {folio['folio_id']} opens after the configured "
+            f"data snapshot date {latest_date}"
+        )
 
-    available_days = max(
-        0,
-        (latest_date - earliest_date).days
-    )
+    available_days = (latest_date - earliest_date).days
 
     transaction_date = (
         earliest_date
@@ -277,6 +285,12 @@ def validate_transactions(
 
         if row["investor_id"] not in investors:
             raise ValueError("Invalid investor reference")
+
+        transaction_date = date.fromisoformat(row["transaction_date"])
+        if not DATA_START_DATE <= transaction_date <= DATA_AS_OF_DATE:
+            raise ValueError(
+                f"Transaction date outside NAV coverage window: {transaction_date}"
+            )
 
         key = (
             row["folio_id"],
