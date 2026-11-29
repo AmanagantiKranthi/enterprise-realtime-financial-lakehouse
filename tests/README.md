@@ -17,6 +17,7 @@ python -m unittest discover -s tests -v
 - Investor validation rejects duplicate synthetic PAN-like identifiers.
 - Investor CSV writer produces a header and all 10,000 records.
 - Transaction distribution totals and expected category/status counts.
+- Generated transaction dates stay within the shared NAV coverage window.
 - Positive transaction amount generation and two-decimal precision.
 - Transaction-to-folio relationship validation rejects an invalid folio reference.
 - Folio record counts, unique IDs, investor coverage, and all AMC–scheme combinations.
