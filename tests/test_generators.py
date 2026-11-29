@@ -86,6 +86,36 @@ class TransactionGeneratorTests(unittest.TestCase):
         self.assertGreater(amount, Decimal("0"))
         self.assertEqual(amount.as_tuple().exponent, -2)
 
+    def test_generated_transaction_dates_stay_within_nav_coverage(self):
+        investors = {
+            "INV00001": {
+                "investor_name": "Synthetic Investor",
+                "city": "Hyderabad",
+                "state": "Telangana",
+            }
+        }
+        folios = [{
+            "folio_id": "FOLIO000001",
+            "investor_id": "INV00001",
+            "amc_id": "BHARAT_GROWTH_AMC",
+            "scheme_id": "SCH001",
+            "scheme_name": "Equity Growth Fund",
+            "folio_open_date": date(2024, 1, 1),
+        }]
+
+        row = transaction_gen.generate_transaction(
+            1,
+            {"transaction_type": "PURCHASE", "status": "SUCCESS"},
+            folios,
+            investors,
+        )
+        generated_date = date.fromisoformat(row["transaction_date"])
+
+        self.assertGreaterEqual(generated_date, transaction_gen.DATA_START_DATE)
+        self.assertLessEqual(generated_date, transaction_gen.DATA_AS_OF_DATE)
+        self.assertEqual(nav_gen.START_DATE, transaction_gen.DATA_START_DATE)
+        self.assertEqual(nav_gen.END_DATE, transaction_gen.DATA_AS_OF_DATE)
+
     def test_transaction_validation_rejects_invalid_folio_relationship(self):
         investors = {
             "INV00001": {
