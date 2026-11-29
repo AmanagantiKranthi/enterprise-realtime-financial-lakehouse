@@ -136,6 +136,19 @@ NAV values and market-day coverage are simulated. The generated NAV calendar use
 - Validates required identifiers, NAV values, currency, dates, and AMC–scheme–date uniqueness.
 - Writes curated NAV data to Silver Parquet.
 
+### Source-controlled AWS Glue ETL scripts
+
+The four AWS Glue Bronze-to-Silver job scripts are preserved in [`src/glue/`](src/glue/):
+
+| Glue job / domain | Repository source | Main responsibilities |
+|---|---|---|
+| Financial transactions | [`financial_transactions_bronze_to_silver.py`](src/glue/financial_transactions_bronze_to_silver.py) | Reads the transaction Bronze CSV, deduplicates transaction IDs, trims selected identifiers, casts amount/date fields, filters required values, checks the expected 10,000-row run, and writes Silver Parquet. |
+| Investor onboarding | [`investor_onboarding_bronze_to_silver.py`](src/glue/investor_onboarding_bronze_to_silver.py) | Reads the investor table from the Glue Data Catalog, trims string fields, safely casts date fields, deduplicates investor IDs, validates required fields, and writes Silver Parquet. |
+| Folio management | [`folio_management_bronze_to_silver.py`](src/glue/folio_management_bronze_to_silver.py) | Reads the folio table from the Glue Data Catalog, checks the expected schema, trims fields, removes duplicate folio IDs, validates required fields and business enumerations, and writes Snappy-compressed Silver Parquet. |
+| NAV history | [`nav_history_bronze_to_silver.py`](src/glue/nav_history_bronze_to_silver.py) | Reads the NAV Bronze CSV, trims identifiers, casts date/value/timestamp fields, deduplicates AMC–scheme–date records, validates positive INR NAVs and non-future dates, checks the expected 5,220-row run, and writes Silver Parquet. |
+
+These are the source files for the AWS Glue jobs used in the current batch implementation. They are distinct from the local Spark examples in `src/transformations/`. The scripts retain the job-specific S3 paths, Catalog table names, and validation assumptions from the implemented AWS jobs; review and parameterize these values before reusing them in a different account or dataset.
+
 ### Data-quality results
 
 The transaction, investor onboarding, folio, and NAV Glue data-quality jobs each completed successfully in the recorded project run, with all 13 configured checks passing for each dataset. These checks cover matters such as non-empty datasets, duplicates, null / empty required values, invalid amounts or NAVs, invalid enumerations or currency, and future dates.
@@ -275,7 +288,12 @@ enterprise-realtime-financial-lakehouse/
 │   ├── README.md
 │   └── athena/                # AUM, coverage, and exception validation SQL
 ├── src/
-│   └── transformations/
+│   ├── glue/                  # Source for the four AWS Glue Bronze-to-Silver ETL jobs
+│   │   ├── financial_transactions_bronze_to_silver.py
+│   │   ├── investor_onboarding_bronze_to_silver.py
+│   │   ├── folio_management_bronze_to_silver.py
+│   │   └── nav_history_bronze_to_silver.py
+│   └── transformations/       # Separate local Spark examples
 │       ├── silver_transform.py
 │       └── gold_transform.py
 ├── tests/
@@ -284,11 +302,11 @@ enterprise-realtime-financial-lakehouse/
 └── Enterprise_Financial_Portfolio_Analytics_Dashboard_Final_Professional.pbix
 ```
 
-The `config/` folder may remain empty until reusable, non-secret configuration examples are added. AWS Glue job source scripts are not yet included in this repository and should be exported from the Glue job definitions before being documented as source-controlled code. Generated data files and the Python virtual environment are excluded by `.gitignore`.
+The `config/` folder may remain empty until reusable, non-secret configuration examples are added. The four AWS Glue Bronze-to-Silver job source files are committed under `src/glue/`; the local Spark examples remain under `src/transformations/`. Generated data files and the Python virtual environment are excluded by `.gitignore`.
 
 ## 11. Running the local development utilities
 
-The repository includes Python data-generation and local Spark transformation utilities. Use a Python 3.12 virtual environment for the local scripts. The AWS Glue jobs were configured and executed in AWS; they are not currently provisioned end-to-end by this repository.
+The repository includes Python data-generation utilities, local Spark transformation examples, and the source code for the four AWS Glue Bronze-to-Silver jobs. Use a Python 3.12 virtual environment for the local scripts. The Glue scripts document the implemented AWS jobs, but this repository does not yet provision AWS resources or deploy / run Glue jobs end-to-end.
 
 From PowerShell, run commands from the repository root.
 
@@ -336,7 +354,7 @@ AWS Glue jobs and Athena queries can incur charges. Run only the jobs needed for
 
 - [x] Synthetic transaction, investor, folio, and NAV data generation
 - [x] S3 Bronze storage
-- [x] AWS Glue / PySpark Bronze-to-Silver processing
+- [x] AWS Glue / PySpark Bronze-to-Silver processing (four job source scripts committed under `src/glue/`)
 - [x] Silver Parquet outputs and Glue Data Catalog tables
 - [x] Glue data-quality validation jobs and reports
 - [x] Athena Gold analytics and portfolio calculations
