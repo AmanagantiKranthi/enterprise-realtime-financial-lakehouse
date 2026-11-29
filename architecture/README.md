@@ -69,6 +69,123 @@ flowchart TD
     class F,G analytics
 ```
 
+## Medallion data flow preview
+
+This diagram separates raw landing, curated datasets, quality reporting, and business-ready Gold outputs.
+
+```mermaid
+flowchart LR
+    subgraph BRONZE["BRONZE - Raw landing"]
+        T["Financial transactions\nCSV"]
+        I["Investor onboarding\nCSV"]
+        F["Folio master\nCSV"]
+        N["NAV history\nCSV"]
+    end
+
+    subgraph SILVER["SILVER - Curated data"]
+        ST["financial_transactions\nParquet"]
+        SI["investor_onboarding\nParquet"]
+        SF["silver_folio_management\nParquet"]
+        SN["silver_nav_history\nParquet"]
+    end
+
+    subgraph QUALITY["Quality validation"]
+        DQ1["Transaction DQ"]
+        DQ2["Investor DQ"]
+        DQ3["Folio DQ"]
+        DQ4["NAV DQ"]
+        QR["S3 data-quality reports"]
+    end
+
+    subgraph GOLD["GOLD - Business analytics"]
+        GT["Transaction summaries"]
+        GI["Investor KYC / type / risk / location / demographics"]
+        GP["Portfolio holdings and valuation"]
+        GA["AMC and scheme AUM"]
+        GX["Portfolio reconciliation exceptions"]
+        GK["Dashboard KPI summary"]
+    end
+
+    T --> ST
+    I --> SI
+    F --> SF
+    N --> SN
+
+    ST --> DQ1
+    SI --> DQ2
+    SF --> DQ3
+    SN --> DQ4
+    DQ1 --> QR
+    DQ2 --> QR
+    DQ3 --> QR
+    DQ4 --> QR
+
+    ST --> GT
+    SI --> GI
+    ST --> GP
+    SF --> GP
+    SN --> GP
+    GP --> GA
+    GP --> GX
+    GA --> GK
+    GX --> GK
+
+    classDef bronze fill:#fff2df,stroke:#c58b35,color:#49300d
+    classDef silver fill:#edf1f5,stroke:#73869a,color:#263746
+    classDef gold fill:#fff8cf,stroke:#b79b28,color:#443a0b
+    classDef quality fill:#fbe9ec,stroke:#b65063,color:#4b1e28
+    class T,I,F,N bronze
+    class ST,SI,SF,SN silver
+    class GT,GI,GP,GA,GX,GK gold
+    class DQ1,DQ2,DQ3,DQ4,QR quality
+```
+
+## Portfolio valuation and reconciliation preview
+
+The valuation flow uses as-of NAV for eligible successful purchases and redemptions. Negative net-unit positions are retained as reconciliation exceptions under the no-opening-balance simulation assumption.
+
+```mermaid
+flowchart TD
+    A["Silver financial_transactions"] --> C["Filter SUCCESS transactions"]
+    B["Silver silver_nav_history"] --> D["Find latest NAV on or before transaction date"]
+    C --> E["Keep PURCHASE and REDEMPTION"]
+    D --> E
+    E --> F["Calculate units = amount_inr / as_of_nav"]
+    F --> G["PURCHASE: add units"]
+    F --> H["REDEMPTION: subtract units"]
+    G --> I["Aggregate by investor, folio, AMC, scheme"]
+    H --> I
+
+    I --> J{"Net units"}
+    J -->|"Positive"| K["Gold valid holdings"]
+    J -->|"Negative"| L["Gold reconciliation exceptions"]
+    J -->|"Zero"| M["No position in current output"]
+
+    K --> N["Join latest available NAV for valuation"]
+    N --> O["Portfolio valuation = net units × latest NAV"]
+    O --> P["Investor-wise summary"]
+    O --> Q["AMC-wise AUM summary"]
+    O --> R["Scheme-wise AUM summary"]
+    P --> S["Portfolio dashboard KPIs"]
+    Q --> S
+    R --> S
+    L --> T["REDEMPTION_ONLY / OVER_REDEMPTION"]
+    T --> U["Exception dashboard"]
+
+    V["FAILED / PENDING"] -. "Excluded" .-> E
+    W["SWITCH"] -. "Excluded: source / destination scheme not modeled" .-> E
+    X["Opening units not supplied"] -. "Assumption: no opening balance" .-> J
+
+    classDef source fill:#e8f1ff,stroke:#3973ac,color:#142b45
+    classDef calc fill:#f1ecff,stroke:#7654a6,color:#24163d
+    classDef good fill:#e8f6ed,stroke:#3b8c58,color:#173b25
+    classDef exception fill:#fbe9ec,stroke:#b65063,color:#4b1e28
+    class A,B source
+    class C,D,E,F,G,H,I,J calc
+    class K,N,O,P,Q,R,S good
+    class L,M,T,U exception
+```
+
 ## Implemented AWS components
 
 - **Amazon S3:** raw Bronze CSV, curated Silver Parquet, Gold analytical Parquet, and data-quality reports.
