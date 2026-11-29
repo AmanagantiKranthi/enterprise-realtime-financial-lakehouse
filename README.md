@@ -210,6 +210,18 @@ Reusable Athena validation and reporting queries are maintained in the [SQL fold
 
 A project-specific walkthrough, business rules, validated metrics, common technical interview questions, and implementation limitations are documented in the [AWS Data Engineer Project Interview Guide](docs/PROJECT_INTERVIEW_GUIDE.md).
 
+## Automated tests
+
+A Python standard-library `unittest` suite covers synthetic transaction, folio, and NAV generator invariants. See [tests/README.md](tests/README.md) for the run command and coverage.
+
+Run from the repository root:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+These tests exercise local Python generator code; they do not execute AWS Glue jobs or Athena queries.
+
 ## 9. Power BI dashboard
 
 The Power BI report is designed as two pages:
@@ -259,16 +271,20 @@ enterprise-realtime-financial-lakehouse/
 │   ├── validate_silver_quality.py
 │   ├── verify_silver.py
 │   └── verify_gold.py
-├── sql/                      # Athena SQL / analytical queries
+├── sql/
+│   ├── README.md
+│   └── athena/                # AUM, coverage, and exception validation SQL
 ├── src/
 │   └── transformations/
 │       ├── silver_transform.py
 │       └── gold_transform.py
-├── tests/                    # Automated test material
+├── tests/
+│   ├── README.md
+│   └── test_generators.py     # Local Python generator unit tests
 └── Enterprise_Financial_Portfolio_Analytics_Dashboard_Final_Professional.pbix
 ```
 
-Some folders may be empty or contain local-only material until the corresponding scripts, SQL, diagrams, and tests are committed. Generated data files and the Python virtual environment are excluded by `.gitignore`.
+The `config/` folder may remain empty until reusable, non-secret configuration examples are added. AWS Glue job source scripts are not yet included in this repository and should be exported from the Glue job definitions before being documented as source-controlled code. Generated data files and the Python virtual environment are excluded by `.gitignore`.
 
 ## 11. Running the local development utilities
 
