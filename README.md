@@ -149,6 +149,19 @@ The four AWS Glue Bronze-to-Silver job scripts are preserved in [`src/glue/`](sr
 
 These are the source files for the AWS Glue jobs used in the current batch implementation. They are distinct from the local Spark examples in `src/transformations/`. The scripts retain the job-specific S3 paths, Catalog table names, and validation assumptions from the implemented AWS jobs; review and parameterize these values before reusing them in a different account or dataset.
 
+### Source-controlled AWS Glue Data Quality scripts
+
+The four AWS Glue validation-job scripts are also committed under [`src/glue/`](src/glue/):
+
+| Data domain | Repository source | Validation coverage |
+|---|---|---|
+| Financial transactions | [`financial_transactions_data_quality.py`](src/glue/financial_transactions_data_quality.py) | Dataset presence, duplicate transaction IDs, NULL required fields, empty identifiers, positive transaction amounts, and non-future transaction dates. |
+| Investor onboarding | [`investor_onboarding_data_quality.py`](src/glue/investor_onboarding_data_quality.py) | Dataset presence, duplicate investor IDs and PAN values, required investor fields, 10-digit mobile numbers, valid dates, and valid KYC / investor-type / risk-profile values. |
+| Folio management | [`folio_management_data_quality.py`](src/glue/folio_management_data_quality.py) | Dataset presence, unique folio IDs, required identifiers and dates, folio ID format, valid holding / nominee / status values, and AMC–scheme–name combinations. |
+| NAV history | [`nav_history_data_quality.py`](src/glue/nav_history_data_quality.py) | Dataset presence, unique NAV IDs and AMC–scheme–date combinations, required identifiers and values, positive NAV, INR currency, non-future NAV dates, and required metadata. |
+
+Each of these four scripts defines 13 checks and writes a quality report to its configured S3 report prefix. The jobs fail when one or more checks fail. These are validation/reporting jobs; they do not automatically repair source records or guarantee that every rejected record is copied to a quarantine dataset.
+
 ### Data-quality results
 
 The transaction, investor onboarding, folio, and NAV Glue data-quality jobs each completed successfully in the recorded project run, with all 13 configured checks passing for each dataset. These checks cover matters such as non-empty datasets, duplicates, null / empty required values, invalid amounts or NAVs, invalid enumerations or currency, and future dates.
@@ -288,11 +301,15 @@ enterprise-realtime-financial-lakehouse/
 │   ├── README.md
 │   └── athena/                # AUM, coverage, and exception validation SQL
 ├── src/
-│   ├── glue/                  # Source for the four AWS Glue Bronze-to-Silver ETL jobs
+│   ├── glue/                  # Source for four ETL and four Data Quality Glue jobs
 │   │   ├── financial_transactions_bronze_to_silver.py
 │   │   ├── investor_onboarding_bronze_to_silver.py
 │   │   ├── folio_management_bronze_to_silver.py
-│   │   └── nav_history_bronze_to_silver.py
+│   │   ├── nav_history_bronze_to_silver.py
+│   │   ├── financial_transactions_data_quality.py
+│   │   ├── investor_onboarding_data_quality.py
+│   │   ├── folio_management_data_quality.py
+│   │   └── nav_history_data_quality.py
 │   └── transformations/       # Separate local Spark examples
 │       ├── silver_transform.py
 │       └── gold_transform.py
@@ -302,11 +319,11 @@ enterprise-realtime-financial-lakehouse/
 └── Enterprise_Financial_Portfolio_Analytics_Dashboard_Final_Professional.pbix
 ```
 
-The `config/` folder may remain empty until reusable, non-secret configuration examples are added. The four AWS Glue Bronze-to-Silver job source files are committed under `src/glue/`; the local Spark examples remain under `src/transformations/`. Generated data files and the Python virtual environment are excluded by `.gitignore`.
+The `config/` folder may remain empty until reusable, non-secret configuration examples are added. All eight AWS Glue job source files (four Bronze-to-Silver ETL jobs and four Data Quality validation jobs) are committed under `src/glue/`; the local Spark examples remain under `src/transformations/`. Generated data files and the Python virtual environment are excluded by `.gitignore`.
 
 ## 11. Running the local development utilities
 
-The repository includes Python data-generation utilities, local Spark transformation examples, and the source code for the four AWS Glue Bronze-to-Silver jobs. Use a Python 3.12 virtual environment for the local scripts. The Glue scripts document the implemented AWS jobs, but this repository does not yet provision AWS resources or deploy / run Glue jobs end-to-end.
+The repository includes Python data-generation utilities, local Spark transformation examples, and source code for the eight AWS Glue jobs (four Bronze-to-Silver ETL jobs and four Data Quality validation jobs). Use a Python 3.12 virtual environment for the local scripts. The Glue scripts document the implemented AWS jobs, but this repository does not yet provision AWS resources or deploy / run Glue jobs end-to-end.
 
 From PowerShell, run commands from the repository root.
 
