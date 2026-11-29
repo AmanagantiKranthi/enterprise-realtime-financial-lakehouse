@@ -12,6 +12,63 @@ This folder documents the **implemented batch-oriented AWS lakehouse MVP** and t
 | [medallion_data_flow.mmd](medallion_data_flow.mmd) | Bronze, Silver, Gold, and data-quality/reporting responsibilities |
 | [portfolio_valuation_reconciliation.mmd](portfolio_valuation_reconciliation.mmd) | As-of NAV unit calculation, valid holdings, and exception classification |
 
+## AWS batch lakehouse architecture preview
+
+The following diagram shows the currently implemented batch flow. It does not depict DMS CDC, streaming ingestion, or event-driven orchestration.
+
+```mermaid
+flowchart TD
+    subgraph LOCAL["Local development and synthetic sources"]
+        A1["generate_data.py<br/>10,000 transactions"]
+        A2["generate_folio_data.py<br/>12,000 folios"]
+        A3["generate_nav_data.py<br/>5,220 NAV rows"]
+        A4["Investor onboarding CSV<br/>10,000 synthetic investors"]
+    end
+
+    subgraph S3["Amazon S3 data lake"]
+        B["BRONZE<br/>CSV source data"]
+        C["SILVER<br/>Curated Parquet"]
+        D["GOLD<br/>Athena CTAS Parquet"]
+        Q["QUARANTINE PREFIX<br/>Glue data-quality reports"]
+        R["Athena query results<br/>CSV exports"]
+    end
+
+    subgraph GLUE["AWS Glue"]
+        E1["Glue ETL jobs<br/>PySpark batch transformations"]
+        E2["Glue Crawlers"]
+        E3["Glue Data Quality jobs<br/>13 configured checks per dataset"]
+        E4[("Glue Data Catalog<br/>financial_lakehouse_db")]
+    end
+
+    subgraph ANALYTICS["Analytics and reporting"]
+        F["Amazon Athena<br/>SQL validation and CTAS"]
+        G["Power BI Desktop<br/>Imported CSV datasets"]
+    end
+
+    A1 --> B
+    A2 --> B
+    A3 --> B
+    A4 --> B
+    B --> E1
+    E1 --> C
+    C --> E2
+    E2 --> E4
+    E4 --> F
+    C --> E3
+    E3 --> Q
+    F --> D
+    D --> F
+    F --> R
+    R --> G
+
+    classDef storage fill:#e8f1ff,stroke:#3973ac,color:#142b45
+    classDef process fill:#f1ecff,stroke:#7654a6,color:#24163d
+    classDef analytics fill:#e8f6ed,stroke:#3b8c58,color:#173b25
+    class B,C,D,Q,R storage
+    class E1,E2,E3,E4 process
+    class F,G analytics
+```
+
 ## Implemented AWS components
 
 - **Amazon S3:** raw Bronze CSV, curated Silver Parquet, Gold analytical Parquet, and data-quality reports.
