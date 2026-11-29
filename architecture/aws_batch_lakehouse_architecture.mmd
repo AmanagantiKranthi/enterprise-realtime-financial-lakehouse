@@ -1,0 +1,50 @@
+flowchart TD
+    subgraph LOCAL["Local development and synthetic sources"]
+        A1["generate_data.py\n10,000 transactions"]
+        A2["generate_folio_data.py\n12,000 folios"]
+        A3["generate_nav_data.py\n5,220 NAV rows"]
+        A4["Investor onboarding CSV\n10,000 synthetic investors"]
+    end
+
+    subgraph S3["Amazon S3 data lake"]
+        B["BRONZE\nCSV source data"]
+        C["SILVER\nCurated Parquet"]
+        D["GOLD\nAthena CTAS Parquet"]
+        Q["QUARANTINE PREFIX\nGlue data-quality reports"]
+        R["Athena query results\nCSV exports"]
+    end
+
+    subgraph GLUE["AWS Glue"]
+        E1["Glue ETL jobs\nPySpark batch transformations"]
+        E2["Glue Crawlers"]
+        E3["Glue Data Quality jobs\n13 configured checks per dataset"]
+        E4[("Glue Data Catalog\nfinancial_lakehouse_db")]
+    end
+
+    subgraph ANALYTICS["Analytics and reporting"]
+        F["Amazon Athena\nSQL validation and CTAS"]
+        G["Power BI Desktop\nImported CSV datasets"]
+    end
+
+    A1 --> B
+    A2 --> B
+    A3 --> B
+    A4 --> B
+    B --> E1
+    E1 --> C
+    C --> E2
+    E2 --> E4
+    E4 --> F
+    C --> E3
+    E3 --> Q
+    F --> D
+    D --> F
+    F --> R
+    R --> G
+
+    classDef storage fill:#e8f1ff,stroke:#3973ac,color:#142b45
+    classDef process fill:#f1ecff,stroke:#7654a6,color:#24163d
+    classDef analytics fill:#e8f6ed,stroke:#3b8c58,color:#173b25
+    class B,C,D,Q,R storage
+    class E1,E2,E3,E4 process
+    class F,G analytics
