@@ -1,0 +1,64 @@
+flowchart LR
+    subgraph BRONZE["BRONZE - Raw landing"]
+        T["Financial transactions\nCSV"]
+        I["Investor onboarding\nCSV"]
+        F["Folio master\nCSV"]
+        N["NAV history\nCSV"]
+    end
+
+    subgraph SILVER["SILVER - Curated data"]
+        ST["financial_transactions\nParquet"]
+        SI["investor_onboarding\nParquet"]
+        SF["silver_folio_management\nParquet"]
+        SN["silver_nav_history\nParquet"]
+    end
+
+    subgraph QUALITY["Quality validation"]
+        DQ1["Transaction DQ"]
+        DQ2["Investor DQ"]
+        DQ3["Folio DQ"]
+        DQ4["NAV DQ"]
+        QR["S3 data-quality reports"]
+    end
+
+    subgraph GOLD["GOLD - Business analytics"]
+        GT["Transaction summaries"]
+        GI["Investor KYC / type / risk / location / demographics"]
+        GP["Portfolio holdings and valuation"]
+        GA["AMC and scheme AUM"]
+        GX["Portfolio reconciliation exceptions"]
+        GK["Dashboard KPI summary"]
+    end
+
+    T --> ST
+    I --> SI
+    F --> SF
+    N --> SN
+
+    ST --> DQ1
+    SI --> DQ2
+    SF --> DQ3
+    SN --> DQ4
+    DQ1 --> QR
+    DQ2 --> QR
+    DQ3 --> QR
+    DQ4 --> QR
+
+    ST --> GT
+    SI --> GI
+    ST --> GP
+    SF --> GP
+    SN --> GP
+    GP --> GA
+    GP --> GX
+    GA --> GK
+    GX --> GK
+
+    classDef bronze fill:#fff2df,stroke:#c58b35,color:#49300d
+    classDef silver fill:#edf1f5,stroke:#73869a,color:#263746
+    classDef gold fill:#fff8cf,stroke:#b79b28,color:#443a0b
+    classDef quality fill:#fbe9ec,stroke:#b65063,color:#4b1e28
+    class T,I,F,N bronze
+    class ST,SI,SF,SN silver
+    class GT,GI,GP,GA,GX,GK gold
+    class DQ1,DQ2,DQ3,DQ4,QR quality
