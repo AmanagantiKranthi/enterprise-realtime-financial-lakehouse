@@ -202,6 +202,10 @@ The current AWS Glue Data Catalog database is `financial_lakehouse_db`. Importan
 
 The `_v2` suffix identifies corrected summary tables created after earlier aggregation outputs were found to be inflated. Use the validated `_v2` tables for scheme- and AMC-level AUM reporting.
 
+## Athena SQL validation and reporting
+
+Reusable Athena validation and reporting queries are maintained in the [SQL folder](sql/README.md). The pack includes cross-level AUM reconciliation, source-position coverage validation, AMC / scheme AUM reporting, and exception breakdown queries.
+
 ## Interview preparation
 
 A project-specific walkthrough, business rules, validated metrics, common technical interview questions, and implementation limitations are documented in the [AWS Data Engineer Project Interview Guide](docs/PROJECT_INTERVIEW_GUIDE.md).
