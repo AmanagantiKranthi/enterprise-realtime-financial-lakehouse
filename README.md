@@ -293,8 +293,9 @@ enterprise-realtime-financial-lakehouse/
 │   └── quarantine/           # Local quality outputs (not committed)
 ├── docs/                     # Implementation notes and evidence
 ├── scripts/
-│   ├── generate_data.py
+│   ├── generate_investor_data.py
 │   ├── generate_folio_data.py
+│   ├── generate_data.py
 │   ├── generate_nav_data.py
 │   ├── validate_silver_quality.py
 │   ├── verify_silver.py
@@ -329,23 +330,26 @@ The repository includes Python data-generation utilities, separate local Spark t
 
 From PowerShell, run commands from the repository root.
 
-Generate synthetic transaction data:
+Generate the synthetic source datasets in dependency order. Run these commands from the repository root:
 
-```powershell
-python scripts/generate_data.py
-```
+1. Generate the investor onboarding master. This creates investor IDs `INV00001` through `INV10000`.
+   ```powershell
+   python scripts/generate_investor_data.py
+   ```
+2. Generate folio records that use the same investor ID range.
+   ```powershell
+   python scripts/generate_folio_data.py
+   ```
+3. Generate transactions. This script reads both `investor_onboarding.csv` and `folio_master.csv`.
+   ```powershell
+   python scripts/generate_data.py
+   ```
+4. Generate NAV history from the AMC–scheme combinations in the folio master.
+   ```powershell
+   python scripts/generate_nav_data.py
+   ```
 
-Generate synthetic folio data:
-
-```powershell
-python scripts/generate_folio_data.py
-```
-
-Generate synthetic NAV history:
-
-```powershell
-python scripts/generate_nav_data.py
-```
+The investor generator uses a fixed random seed and reserved `.test` email addresses. Names, PAN-like identifiers, and mobile numbers are synthetic test values and must not be treated as real investor information.
 
 Local Spark transformations can be run in the configured Docker Spark environment. Example commands used during local development:
 
@@ -371,7 +375,7 @@ AWS Glue jobs and Athena queries can incur charges. Run only the jobs needed for
 
 ### Implemented in the current project run
 
-- [x] Synthetic transaction, investor, folio, and NAV data generation
+- [x] Synthetic investor, folio, transaction, and NAV data generation (including a reproducible investor onboarding generator)
 - [x] S3 Bronze storage
 - [x] AWS Glue / PySpark Bronze-to-Silver processing (four job source scripts committed under `src/glue/`)
 - [x] Silver Parquet outputs and Glue Data Catalog tables
@@ -393,7 +397,7 @@ AWS Glue jobs and Athena queries can incur charges. Run only the jobs needed for
 - [ ] Expanded CloudWatch dashboards, alarms, and operational runbooks
 - [ ] Terraform infrastructure as code
 - [ ] GitHub Actions CI/CD and automated deployment
-- [ ] Automated end-to-end tests and reproducible environment setup
+- [ ] Automated end-to-end tests and reproducible AWS environment setup
 
 ## 14. Important limitations
 
