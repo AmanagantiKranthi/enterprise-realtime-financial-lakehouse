@@ -202,6 +202,10 @@ The current AWS Glue Data Catalog database is `financial_lakehouse_db`. Importan
 
 The `_v2` suffix identifies corrected summary tables created after earlier aggregation outputs were found to be inflated. Use the validated `_v2` tables for scheme- and AMC-level AUM reporting.
 
+## Interview preparation
+
+A project-specific walkthrough, business rules, validated metrics, common technical interview questions, and implementation limitations are documented in the [AWS Data Engineer Project Interview Guide](docs/PROJECT_INTERVIEW_GUIDE.md).
+
 ## 9. Power BI dashboard
 
 The Power BI report is designed as two pages:
