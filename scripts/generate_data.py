@@ -1,86 +1,52 @@
 
 import csv
 import random
-from datetime import datetime, timedelta
 from pathlib import Path
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 # --------------------------------------------------
-# Project configuration
+# 1. Project Configuration
 # --------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_DIR = BASE_DIR / "data" / "source"
 
+INVESTOR_FILE = SOURCE_DIR / "investor_onboarding.csv"
+FOLIO_FILE = SOURCE_DIR / "folio_master.csv"
 OUTPUT_FILE = SOURCE_DIR / "financial_transactions.csv"
 
 TOTAL_RECORDS = 10000
+RANDOM_SEED = 20261128
 
-random.seed(42)
-
-# --------------------------------------------------
-# Indian investor sample profiles
-# Synthetic examples only
-# --------------------------------------------------
-
-INVESTORS = [
-    ("INV1001", "Ravi Kumar", "Hyderabad", "Telangana"),
-    ("INV1002", "Suresh Reddy", "Vijayawada", "Andhra Pradesh"),
-    ("INV1003", "Priya Sharma", "Mumbai", "Maharashtra"),
-    ("INV1004", "Anil Verma", "Delhi", "Delhi"),
-    ("INV1005", "Lakshmi Devi", "Chennai", "Tamil Nadu"),
-    ("INV1006", "Arjun Rao", "Bengaluru", "Karnataka"),
-    ("INV1007", "Kiran Patel", "Ahmedabad", "Gujarat"),
-    ("INV1008", "Meena Kumari", "Jaipur", "Rajasthan"),
-    ("INV1009", "Venkatesh Rao", "Pune", "Maharashtra"),
-    ("INV1010", "Sneha Reddy", "Warangal", "Telangana"),
-    ("INV1011", "Rahul Singh", "Lucknow", "Uttar Pradesh"),
-    ("INV1012", "Divya Nair", "Kochi", "Kerala"),
-    ("INV1013", "Mahesh Babu", "Guntur", "Andhra Pradesh"),
-    ("INV1014", "Pooja Gupta", "Kolkata", "West Bengal"),
-    ("INV1015", "Sai Krishna", "Hyderabad", "Telangana"),
-]
-
-# Fictional AMC and scheme names
-AMCS = [
-    "BHARAT_GROWTH_AMC",
-    "DECCAN_INVESTMENT_AMC",
-    "INDIA_PRIME_AMC",
-    "SOUTHERN_WEALTH_AMC",
-]
-
-SCHEMES = [
-    ("SCH001", "Equity Growth Fund"),
-    ("SCH002", "Large Cap Fund"),
-    ("SCH003", "Balanced Advantage Fund"),
-    ("SCH004", "Debt Income Fund"),
-    ("SCH005", "ELSS Tax Saver Fund"),
-]
+random.seed(RANDOM_SEED)
 
 PAYMENT_MODES = ["UPI", "NEFT", "RTGS", "NACH"]
 
-TRANSACTION_TYPES = [
-    "PURCHASE",
-    "REDEMPTION",
-    "SWITCH",
-]
+# Preserve the exact counts verified in Athena.
+TRANSACTION_DISTRIBUTION = {
+    ("PURCHASE", "FAILED"): 280,
+    ("PURCHASE", "PENDING"): 160,
+    ("PURCHASE", "SUCCESS"): 6537,
+    ("REDEMPTION", "FAILED"): 96,
+    ("REDEMPTION", "PENDING"): 47,
+    ("REDEMPTION", "SUCCESS"): 2373,
+    ("SWITCH", "FAILED"): 20,
+    ("SWITCH", "PENDING"): 13,
+    ("SWITCH", "SUCCESS"): 474
+}
 
-TRANSACTION_WEIGHTS = [70, 25, 5]
-
-STATUSES = ["SUCCESS", "FAILED", "PENDING"]
-STATUS_WEIGHTS = [94, 4, 2]
-
+# --------------------------------------------------
+# 2. Amount Generator
+# --------------------------------------------------
 
 def generate_amount():
-
-    # Simulated Indian rupee investment amounts.
-    # Weighted towards smaller retail investments.
 
     amount_ranges = [
         (500, 5000),
         (5000, 25000),
         (25000, 100000),
-        (100000, 500000),
+        (100000, 500000)
     ]
 
     range_weights = [35, 40, 20, 5]
@@ -96,55 +62,296 @@ def generate_amount():
         selected_range[1]
     )
 
-    return str(Decimal(str(amount)).quantize(
-        Decimal("0.01")
-    ))
-
-
-def generate_transaction(transaction_number):
-
-    investor = random.choice(INVESTORS)
-    scheme = random.choice(SCHEMES)
-
-    transaction_date = datetime.now() - timedelta(
-        days=random.randint(0, 365)
+    return str(
+        Decimal(str(amount)).quantize(
+            Decimal("0.01")
+        )
     )
 
-    transaction_type = random.choices(
-        TRANSACTION_TYPES,
-        weights=TRANSACTION_WEIGHTS,
-        k=1
-    )[0]
 
-    status = random.choices(
-        STATUSES,
-        weights=STATUS_WEIGHTS,
-        k=1
-    )[0]
+# --------------------------------------------------
+# 3. Load Investor Master
+# --------------------------------------------------
+
+def load_investors():
+
+    investors = {}
+
+    with INVESTOR_FILE.open(
+        "r",
+        newline="",
+        encoding="utf-8-sig"
+    ) as file:
+
+        reader = csv.DictReader(file)
+
+        for row in reader:
+
+            investor_id = row["investor_id"].strip()
+
+            if not investor_id:
+                raise ValueError("Empty investor_id found")
+
+            if investor_id in investors:
+                raise ValueError(
+                    f"Duplicate Investor ID: {investor_id}"
+                )
+
+            investors[investor_id] = {
+                "investor_name": row["investor_name"].strip(),
+                "city": row["city"].strip(),
+                "state": row["state"].strip()
+            }
+
+    if not investors:
+        raise ValueError("Investor Master is empty")
+
+    return investors
+
+
+# --------------------------------------------------
+# 4. Load Folio Master
+# --------------------------------------------------
+
+def load_folios(investors):
+
+    folios = []
+
+    with FOLIO_FILE.open(
+        "r",
+        newline="",
+        encoding="utf-8-sig"
+    ) as file:
+
+        reader = csv.DictReader(file)
+
+        for row in reader:
+
+            investor_id = row["investor_id"].strip()
+
+            if investor_id not in investors:
+                raise ValueError(
+                    f"Folio references unknown investor: {investor_id}"
+                )
+
+            if row["status"].strip() != "ACTIVE":
+                continue
+
+            folio_open_date = datetime.strptime(
+                row["folio_open_date"].strip(),
+                "%Y-%m-%d"
+            ).date()
+
+            folios.append({
+                "folio_id": row["folio_id"].strip(),
+                "investor_id": investor_id,
+                "amc_id": row["amc_id"].strip(),
+                "scheme_id": row["scheme_id"].strip(),
+                "scheme_name": row["scheme_name"].strip(),
+                "folio_open_date": folio_open_date
+            })
+
+    if not folios:
+        raise ValueError("No active folios found")
+
+    return folios
+
+
+# --------------------------------------------------
+# 5. Generate Transaction Combinations
+# --------------------------------------------------
+
+def generate_combinations():
+
+    combinations = []
+
+    for (transaction_type, status), count in (
+        TRANSACTION_DISTRIBUTION.items()
+    ):
+
+        for _ in range(count):
+            combinations.append({
+                "transaction_type": transaction_type,
+                "status": status
+            })
+
+    if len(combinations) != TOTAL_RECORDS:
+        raise ValueError(
+            "Transaction distribution does not equal 10000"
+        )
+
+    random.shuffle(combinations)
+
+    return combinations
+
+
+# --------------------------------------------------
+# 6. Generate Valid Transaction
+# --------------------------------------------------
+
+def generate_transaction(
+    transaction_number,
+    combination,
+    folios,
+    investors
+):
+
+    # Select one actual active Folio.
+    folio = random.choice(folios)
+
+    investor = investors[folio["investor_id"]]
+
+    # Transaction date must not precede Folio opening date.
+    earliest_date = max(
+        folio["folio_open_date"],
+        datetime.now().date() - timedelta(days=365)
+    )
+
+    latest_date = datetime.now().date()
+
+    available_days = max(
+        0,
+        (latest_date - earliest_date).days
+    )
+
+    transaction_date = (
+        earliest_date
+        + timedelta(days=random.randint(0, available_days))
+    )
 
     return {
         "transaction_id": f"TXN{transaction_number:08d}",
-        "investor_id": investor[0],
-        "investor_name": investor[1],
-        "city": investor[2],
-        "state": investor[3],
-        "folio_id": f"FOL{random.randint(10001, 15000)}",
-        "amc_id": random.choice(AMCS),
-        "scheme_id": scheme[0],
-        "scheme_name": scheme[1],
-        "transaction_type": transaction_type,
+        "investor_id": folio["investor_id"],
+        "investor_name": investor["investor_name"],
+        "city": investor["city"],
+        "state": investor["state"],
+        "folio_id": folio["folio_id"],
+        "amc_id": folio["amc_id"],
+        "scheme_id": folio["scheme_id"],
+        "scheme_name": folio["scheme_name"],
+        "transaction_type": combination["transaction_type"],
         "amount_inr": generate_amount(),
         "currency": "INR",
         "payment_mode": random.choice(PAYMENT_MODES),
-        "transaction_date": transaction_date.strftime("%Y-%m-%d"),
-        "status": status,
-        "created_at": datetime.now().isoformat(timespec="seconds")
+        "transaction_date": transaction_date.isoformat(),
+        "status": combination["status"],
+        "created_at": datetime.now().isoformat(
+            timespec="seconds"
+        )
     }
 
 
+# --------------------------------------------------
+# 7. Validate Generated Transactions
+# --------------------------------------------------
+
+def validate_transactions(
+    transactions,
+    investors,
+    folios
+):
+
+    folio_lookup = {
+        (
+            folio["folio_id"],
+            folio["investor_id"],
+            folio["amc_id"],
+            folio["scheme_id"],
+            folio["scheme_name"]
+        )
+        for folio in folios
+    }
+
+    transaction_ids = set()
+    actual_distribution = {}
+    total_amount = Decimal("0.00")
+
+    for row in transactions:
+
+        transaction_id = row["transaction_id"]
+
+        if transaction_id in transaction_ids:
+            raise ValueError("Duplicate transaction_id")
+
+        transaction_ids.add(transaction_id)
+
+        if row["investor_id"] not in investors:
+            raise ValueError("Invalid investor reference")
+
+        key = (
+            row["folio_id"],
+            row["investor_id"],
+            row["amc_id"],
+            row["scheme_id"],
+            row["scheme_name"]
+        )
+
+        if key not in folio_lookup:
+            raise ValueError(
+                "Invalid Folio-Investor-AMC-Scheme relationship"
+            )
+
+        distribution_key = (
+            row["transaction_type"],
+            row["status"]
+        )
+
+        actual_distribution[distribution_key] = (
+            actual_distribution.get(distribution_key, 0) + 1
+        )
+
+        total_amount += Decimal(row["amount_inr"])
+
+    if len(transactions) != TOTAL_RECORDS:
+        raise ValueError("Incorrect transaction count")
+
+    if actual_distribution != TRANSACTION_DISTRIBUTION:
+        raise ValueError("Transaction distribution mismatch")
+
+    print("TRANSACTION VALIDATION PASSED")
+    print("Total Transactions:", len(transactions))
+    print("Unique Transaction IDs:", len(transaction_ids))
+    print("Valid Investor References:", len(transactions))
+    print("Valid Folio Relationships:", len(transactions))
+    print("Total Transaction Amount INR:", total_amount)
+
+
+# --------------------------------------------------
+# 8. Main Function
+# --------------------------------------------------
+
 def main():
 
-    SOURCE_DIR.mkdir(parents=True, exist_ok=True)
+    print("Loading Investor Master...")
+    investors = load_investors()
+
+    print("Loading Folio Master...")
+    folios = load_folios(investors)
+
+    print("Generating transaction combinations...")
+    combinations = generate_combinations()
+
+    transactions = []
+
+    for number, combination in enumerate(
+        combinations,
+        start=1
+    ):
+
+        transactions.append(
+            generate_transaction(
+                number,
+                combination,
+                folios,
+                investors
+            )
+        )
+
+    validate_transactions(
+        transactions,
+        investors,
+        folios
+    )
 
     fieldnames = [
         "transaction_id",
@@ -177,14 +384,13 @@ def main():
         )
 
         writer.writeheader()
+        writer.writerows(transactions)
 
-        for number in range(1, TOTAL_RECORDS + 1):
-            writer.writerow(generate_transaction(number))
-
-    print("Indian financial synthetic data generated.")
-    print(f"Total transactions: {TOTAL_RECORDS}")
-    print("Currency: INR")
-    print(f"Output: {OUTPUT_FILE}")
+    print("\nTRANSACTION DATA GENERATION COMPLETED")
+    print("Investor Master Records:", len(investors))
+    print("Active Folios Available:", len(folios))
+    print("Generated Transactions:", len(transactions))
+    print("Output File:", OUTPUT_FILE)
 
 
 if __name__ == "__main__":

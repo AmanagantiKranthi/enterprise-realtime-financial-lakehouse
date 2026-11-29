@@ -42,3 +42,13 @@ derby.log
 # Operating system files
 .DS_Store
 Thumbs.db
+# Ignore intermediate Power BI working file
+Enterprise_Financial_Portfolio_Analytics_Dashboard.pbix
+
+# Temporary local files
+Install-README.ps1
+README.backup-*.md
+
+# Downloaded reference webpage
+AWS Projects Explain GIT.html
+AWS Projects Explain GIT_files/
