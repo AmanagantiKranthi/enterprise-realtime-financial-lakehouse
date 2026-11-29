@@ -1,12 +1,69 @@
+import csv
 import random
+import tempfile
 import unittest
+from pathlib import Path
 from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
 
+from scripts import generate_investor_data as investor_gen
 from scripts import generate_data as transaction_gen
 from scripts import generate_folio_data as folio_gen
 from scripts import generate_nav_data as nav_gen
+
+
+class InvestorGeneratorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.records = investor_gen.generate_investor_records(
+            random.Random(investor_gen.RANDOM_SEED)
+        )
+
+    def test_investor_generator_counts_schema_and_unique_identifiers(self):
+        metrics = investor_gen.validate_investor_records(self.records)
+
+        self.assertEqual(metrics["total_investors"], 10000)
+        self.assertEqual(metrics["unique_investor_ids"], 10000)
+        self.assertEqual(metrics["unique_pan_numbers"], 10000)
+        self.assertEqual(self.records[0]["investor_id"], "INV00001")
+        self.assertEqual(self.records[-1]["investor_id"], "INV10000")
+        self.assertEqual(
+            set(self.records[0]),
+            {
+                "investor_id", "investor_name", "gender", "email",
+                "mobile_number", "city", "state", "pan_number",
+                "date_of_birth", "onboarding_date", "kyc_status",
+                "investor_type", "risk_profile", "status",
+            },
+        )
+
+    def test_investor_generator_is_reproducible(self):
+        second = investor_gen.generate_investor_records(
+            random.Random(investor_gen.RANDOM_SEED)
+        )
+        self.assertEqual(self.records, second)
+
+    def test_investor_validation_rejects_duplicate_pan(self):
+        records = [row.copy() for row in self.records]
+        records[1]["pan_number"] = records[0]["pan_number"]
+
+        with self.assertRaisesRegex(ValueError, "PAN-like values must be unique"):
+            investor_gen.validate_investor_records(records)
+
+    def test_investor_csv_writer_outputs_header_and_all_records(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_file = Path(temp_dir) / "investor_onboarding.csv"
+            investor_gen.write_investor_data(self.records, output_file)
+
+            with output_file.open("r", newline="", encoding="utf-8") as file:
+                reader = csv.DictReader(file)
+                rows = list(reader)
+
+            self.assertEqual(len(rows), 10000)
+            self.assertEqual(rows[0]["investor_id"], "INV00001")
+            self.assertEqual(rows[-1]["investor_id"], "INV10000")
+            self.assertEqual(rows[0]["email"], "inv00001@example.test")
 
 
 class TransactionGeneratorTests(unittest.TestCase):
