@@ -130,7 +130,7 @@ class TransactionGeneratorTests(unittest.TestCase):
             "amc_id": "BHARAT_GROWTH_AMC",
             "scheme_id": "SCH001",
             "scheme_name": "Equity Growth Fund",
-            "folio_open_date": date.today() - timedelta(days=30),
+            "folio_open_date": transaction_gen.DATA_AS_OF_DATE - timedelta(days=30),
         }]
         row = transaction_gen.generate_transaction(
             1,
