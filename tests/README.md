@@ -12,6 +12,10 @@ python -m unittest discover -s tests -v
 
 ## Current coverage
 
+- Investor onboarding generator creates 10,000 records with the expected schema and sequential investor IDs.
+- Investor generator is reproducible with a fixed random seed.
+- Investor validation rejects duplicate synthetic PAN-like identifiers.
+- Investor CSV writer produces a header and all 10,000 records.
 - Transaction distribution totals and expected category/status counts.
 - Positive transaction amount generation and two-decimal precision.
 - Transaction-to-folio relationship validation rejects an invalid folio reference.
