@@ -35,6 +35,8 @@ The resulting Gold datasets support operational analysis such as investor counts
 
 ## 3. Implemented AWS architecture
 
+Detailed architecture documentation and Mermaid source diagrams are available in the [`architecture/`](architecture/README.md) folder: [AWS batch lakehouse architecture](architecture/aws_batch_lakehouse_architecture.mmd), [Medallion data flow](architecture/medallion_data_flow.mmd), and [portfolio valuation / reconciliation flow](architecture/portfolio_valuation_reconciliation.mmd).
+
 ```mermaid
 flowchart TD
     A[Python synthetic data generators] --> B[Amazon S3 - Bronze]
