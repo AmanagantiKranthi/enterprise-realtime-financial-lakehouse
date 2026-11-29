@@ -105,7 +105,7 @@ The following counts are from the current synthetic project run; they are not in
 | Scheme count | 5 | Synthetic scheme identifiers |
 | AMC–scheme combinations | 20 | Four AMCs multiplied by five schemes |
 
-NAV values and market-day coverage are simulated. The generated NAV calendar uses weekdays and does not model official exchange / mutual-fund holidays or represent actual published NAVs.
+The synthetic data snapshot is configured in `scripts/project_config.py` with a shared date window of **2025-11-28 through 2026-11-27**. Transaction generation is constrained to this same window, so generated transaction dates do not extend beyond the available NAV history. NAV values and market-day coverage are simulated. The generated NAV calendar uses weekdays and does not model official exchange / mutual-fund holidays or represent actual published NAVs. Update the shared date configuration deliberately when creating a new snapshot; regenerate both transactions and NAV history together.
 
 ## 6. Transformation and data-quality work
 
@@ -293,6 +293,7 @@ enterprise-realtime-financial-lakehouse/
 │   └── quarantine/           # Local quality outputs (not committed)
 ├── docs/                     # Implementation notes and evidence
 ├── scripts/
+│   ├── project_config.py       # Shared synthetic snapshot date boundaries
 │   ├── generate_investor_data.py
 │   ├── generate_folio_data.py
 │   ├── generate_data.py
@@ -349,7 +350,7 @@ Generate the synthetic source datasets in dependency order. Run these commands f
    python scripts/generate_nav_data.py
    ```
 
-The investor generator uses a fixed random seed and reserved `.test` email addresses. Names, PAN-like identifiers, and mobile numbers are synthetic test values and must not be treated as real investor information.
+The investor generator uses a fixed random seed and reserved `.test` email addresses. Names, PAN-like identifiers, and mobile numbers are synthetic test values and must not be treated as real investor information. The transaction and NAV generators use the same date boundaries from `scripts/project_config.py`; transaction dates must remain inside the available NAV coverage window.
 
 Local Spark transformations can be run in the configured Docker Spark environment. Example commands used during local development:
 
