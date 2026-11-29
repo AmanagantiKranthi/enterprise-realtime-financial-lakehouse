@@ -3,6 +3,8 @@
 **AWS Data Engineering portfolio project | Synthetic Indian mutual fund / AMC analytics**
 
 > **Implementation status:** The current AWS implementation is a **batch-oriented lakehouse MVP**. The project name and roadmap refer to a future real-time architecture, but DMS CDC, streaming ingestion, and event-driven orchestration have not yet been implemented.
+>
+> **Architecture classification: Hybrid.** Synthetic data generation and separate Spark examples run in the local development environment (Windows / Docker). The implemented production-style data path for this portfolio project runs in AWS using S3, Glue, the Glue Data Catalog, and Athena. Power BI Desktop is used locally with CSV exports from Athena. The local Spark examples are not the execution engine for the AWS Glue pipeline.
 
 This project demonstrates an end-to-end financial data engineering workflow using synthetic data: source-data generation, S3-based Bronze storage, AWS Glue / PySpark transformations, Glue Data Catalog discovery, Athena SQL analytics, portfolio valuation and reconciliation, and Power BI reporting.
 
@@ -323,7 +325,7 @@ The `config/` folder may remain empty until reusable, non-secret configuration e
 
 ## 11. Running the local development utilities
 
-The repository includes Python data-generation utilities, local Spark transformation examples, and source code for the eight AWS Glue jobs (four Bronze-to-Silver ETL jobs and four Data Quality validation jobs). Use a Python 3.12 virtual environment for the local scripts. The Glue scripts document the implemented AWS jobs, but this repository does not yet provision AWS resources or deploy / run Glue jobs end-to-end.
+The repository includes Python data-generation utilities, separate local Spark transformation examples, and source code for the eight AWS Glue jobs (four Bronze-to-Silver ETL jobs and four Data Quality validation jobs). Use a Python 3.12 virtual environment for the local scripts. The AWS Glue jobs were manually configured and executed in the AWS account used for this project. The repository contains their source code, but does not yet automate AWS infrastructure provisioning, Glue job deployment, or end-to-end execution through CI/CD.
 
 From PowerShell, run commands from the repository root.
 
@@ -359,7 +361,7 @@ These local Spark commands demonstrate the local development path; they are dist
 
 ## 12. AWS reproduction notes
 
-The current AWS resources were created and configured in the AWS account used for the project. Reproducing the environment requires an AWS account, an S3 bucket, suitable IAM roles and policies, Glue jobs / crawlers, a Glue Data Catalog database, and Athena query configuration.
+The current AWS resources were manually created and configured in the AWS account used for the project, and the documented Glue jobs and Athena workflows were executed there. Reproducing the environment requires an AWS account, an S3 bucket, suitable IAM roles and policies, Glue jobs / crawlers, a Glue Data Catalog database, and Athena query configuration. Infrastructure provisioning and job deployment are not yet automated by this repository.
 
 Do not commit AWS access keys, secret keys, session tokens, account-specific credentials, `.env` files, or sensitive customer data. Use IAM roles and locally configured AWS credentials where appropriate. Replace the implementation bucket name and any account-specific resource identifiers with your own values.
 
