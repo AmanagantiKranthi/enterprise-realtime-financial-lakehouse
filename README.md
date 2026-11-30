@@ -230,6 +230,49 @@ The current AWS Glue Data Catalog database is `financial_lakehouse_db`. Importan
 
 The `_v2` suffix identifies corrected summary tables created after earlier aggregation outputs were found to be inflated. Use the validated `_v2` tables for scheme- and AMC-level AUM reporting.
 
+
+## KYC compliance exception reporting
+
+The project includes a local Python utility for identifying potential KYC-related transaction exceptions by comparing the Investor Master dataset with transaction records.
+
+**Validation script:** [`validate_kyc_compliance.py`](scripts/validate_kyc_compliance.py)
+
+Run from the repository root:
+
+```powershell
+python scripts/validate_kyc_compliance.py
+```
+
+### Business rules
+
+| Condition | Classification |
+|---|---|
+| `REJECTED` KYC + `SUCCESS` transaction | High-priority review |
+| `PENDING` KYC + `SUCCESS` transaction | Policy review |
+| `VERIFIED` KYC + `SUCCESS` transaction | No KYC exception |
+| Missing investor reference | Data-quality review |
+| Invalid KYC status | Data-quality review |
+
+### Generated reports
+
+The utility generates two local CSV reports:
+
+| Report | Location | Purpose |
+|---|---|---|
+| Exception details | `data/gold/kyc_compliance/kyc_compliance_exceptions.csv` | Transaction-level exception records |
+| Exception summary | `data/gold/kyc_compliance/kyc_compliance_summary.csv` | Exception counts and INR amounts by category |
+
+### Implementation notes and limitations
+
+- The utility reads the synthetic Investor Master and transaction CSV files.
+- It does not modify source records or automatically block, approve, or reverse transactions.
+- It compares the current Investor Master KYC status with historical transaction records. Effective-date KYC history is not available in the current source model.
+- Therefore, the reported exceptions are potential business-rule exceptions requiring review, not confirmed regulatory violations.
+- This is a local Python reporting utility, separate from the AWS Glue Data Quality jobs.
+- Automated tests are maintained in [`test_kyc_compliance.py`](tests/test_kyc_compliance.py).
+
+
+
 ## Athena SQL validation and reporting
 
 Reusable Athena validation and reporting queries are maintained in the [SQL folder](sql/README.md). The pack includes cross-level AUM reconciliation, source-position coverage validation, AMC / scheme AUM reporting, and exception breakdown queries.
